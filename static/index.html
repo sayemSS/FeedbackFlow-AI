@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FeedbackFlow AI - Review System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .sentiment-positive {
+            background: #28a745;
+            color: white;
+        }
+
+        .sentiment-negative {
+            background: #dc3545;
+            color: white;
+        }
+
+        .sentiment-neutral {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .feedback-list {
+            margin-top: 20px;
+        }
+
+        .feedback-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feedback-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .feedback-user {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .feedback-text {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            display: none;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔥 FeedbackFlow AI</h1>
+            <p>Share your feedback and get instant AI analysis</p>
+        </div>
+
+        <!-- Feedback Form -->
+        <div class="card">
+            <h2 style="margin-bottom: 20px; color: #333;">Submit Your Review</h2>
+            
+            <form id="feedbackForm">
+                <div class="form-group">
+                    <label for="userName">Your Name</label>
+                    <input 
+                        type="text" 
+                        id="userName" 
+                        name="userName" 
+                        placeholder="Enter your name" 
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="feedbackText">Your Feedback</label>
+                    <textarea 
+                        id="feedbackText" 
+                        name="feedbackText" 
+                        placeholder="Share your experience..." 
+                        required
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn" id="submitBtn">
+                    Submit Feedback
+                </button>
+            </form>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing your feedback...</p>
+            </div>
+
+            <!-- Result -->
+            <div class="result" id="result"></div>
+        </div>
+
+        <!-- All Feedbacks -->
+        <div class="card">
+            <h2 style="margin-bottom: 20px; color: #333;">Recent Feedbacks</h2>
+            <div class="feedback-list" id="feedbackList">
+                <p style="text-align: center; color: #999;">Loading feedbacks...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:8000';
+
+        // Form submit handler
+        document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            const userName = document.getElementById('userName').value;
+            const feedbackText = document.getElementById('feedbackText').value;
+
+            // Show loading
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                // Submit feedback
+                const response = await fetch(`${API_BASE_URL}/submit-feedback`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_name: userName,
+                        feedback_text: feedbackText
+                    })
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                loading.style.display = 'none';
+
+                if (response.ok) {
+                    // Show success result
+                    result.className = 'result success';
+                    result.innerHTML = `
+                        <h3>✅ Feedback Submitted Successfully!</h3>
+                        <p><strong>Feedback ID:</strong> ${data.feedback_id}</p>
+                        <p><strong>Sentiment Analysis:</strong></p>
+                        <span class="sentiment-badge sentiment-${data.sentiment}">
+                            ${data.sentiment.toUpperCase()}
+                        </span>
+                    `;
+                    result.style.display = 'block';
+
+                    // Clear form
+                    document.getElementById('feedbackForm').reset();
+
+                    // Reload feedbacks
+                    loadFeedbacks();
+                } else {
+                    throw new Error(data.detail || 'Something went wrong');
+                }
+
+            } catch (error) {
+                loading.style.display = 'none';
+                result.className = 'result error';
+                result.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>${error.message}</p>
+                `;
+                result.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Load all feedbacks with analysis
+        async function loadFeedbacks() {
+            const feedbackList = document.getElementById('feedbackList');
+            
+            try {
+                const [feedbacksRes, analysisRes] = await Promise.all([
+                    fetch(`${API_BASE_URL}/feedbacks`),
+                    fetch(`${API_BASE_URL}/analysis`)
+                ]);
+
+                const feedbacks = await feedbacksRes.json();
+                const analyses = await analysisRes.json();
+
+                if (feedbacks.length === 0) {
+                    feedbackList.innerHTML = '<p style="text-align: center; color: #999;">No feedbacks yet. Be the first to share!</p>';
+                    return;
+                }
+
+                // Create analysis map
+                const analysisMap = {};
+                analyses.forEach(a => {
+                    analysisMap[a.feedback_id] = a;
+                });
+
+                // Display feedbacks
+                feedbackList.innerHTML = feedbacks.reverse().map(f => {
+                    const analysis = analysisMap[f.id];
+                    return `
+                        <div class="feedback-item">
+                            <div class="feedback-header">
+                                <span class="feedback-user">👤 ${f.user_name}</span>
+                                ${analysis ? `<span class="sentiment-badge sentiment-${analysis.sentiment}">${analysis.sentiment}</span>` : ''}
+                            </div>
+                            <div class="feedback-text">${f.feedback_text}</div>
+                            ${analysis ? `<small style="color: #999;">Keywords: ${analysis.keywords}</small>` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (error) {
+                feedbackList.innerHTML = '<p style="text-align: center; color: #dc3545;">Error loading feedbacks</p>';
+            }
+        }
+
+        // Load feedbacks on page load
+        loadFeedbacks();
+
+        // Auto-refresh every 10 seconds
+        setInterval(loadFeedbacks, 10000);
+    </script>
+</body>
+</html>
